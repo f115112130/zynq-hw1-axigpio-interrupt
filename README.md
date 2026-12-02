@@ -105,7 +105,7 @@ SDK Terminal（COM6, 115200）實際輸出：
 ...
 [TIMER] 5 sec reminder #1003  (total 5015 sec)
 ```
-Timer 中斷每 5 秒提醒一次，連續執行超過 80 分鐘穩定。
+Timer 中斷每 5 秒提醒一次。
 
 按鈕中斷預期輸出（每按一次一行，LED 歸零）：
 ```
