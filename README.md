@@ -12,6 +12,25 @@
 
 本版本使用 Xilinx 內建的 **AXI GPIO** 與 **AXI Timer** IP，不自己寫 RTL。
 
+## 老師的作業要求（課堂白板）
+
+![課堂白板上的作業要求](docs/whiteboard_requirements.png)
+
+白板上的要求，以及本作業對應的做法：
+
+| # | 白板要求 | 本作業怎麼做 |
+|---|---|---|
+| 1 | 找 SoC Zynq-7020 的手冊：User Guide（UGxx）、Programming Guide → BSP（Board Support Package）、ISR() | User Guide 用 **UG585**（Technical Reference Manual），Programming Guide 用 **UG821**（Software Developers Guide）。**BSP** 由 SDK 依照匯出的硬體自動產生，裡面有 `xscugic`（GIC）、`xgpio`（AXI GPIO）、`xtmrctr`（AXI Timer）驅動和 `xparameters.h`，ISR 就是用這些 API 寫的 |
+| 2 | 找 UG 裡面跟中斷相關的 port（有位址的暫存器） | PL 中斷進 PS 的 port 是 **IRQ_F2P[1:0]**，在 GIC 裡是 **SPI 61、62**（UG585 第 7 章）。GIC 本身：Distributor `0xF8F01000`、CPU Interface `0xF8F00100`。AXI GPIO 的中斷暫存器（PG144）：GIER `+0x11C`（總開關）、IP IER `+0x128`（通道開關）、IP ISR `+0x120`（狀態，寫 1 清除） |
+| 3-① | 隨便亮一個 LED：C（SDK）→ FPGA（Vivado）→ LED | Vivado 放 `axi_gpio_0`（8 bit 輸出，0x41200000）並接到 LED 腳位；SDK 的 C 程式用 `XGpio_DiscreteWrite(&LED, 1, 值)` 寫入，LED 就會亮 |
+| 3-② | 按 SW button 之後 LED 有變化：用第 2 點寫 Driver，特別是 ISR | 按鈕 → `axi_gpio_1` 產生中斷 → IRQ_F2P[0] → GIC 61 → `Intr_Handler`（ISR）讀按鈕、印出 `xil_printf`、改變 LED、清除中斷旗標 |
+
+**白板右邊的 IRQ table 與 program counter**：每個中斷編號在 IRQ table 都有一格，存放該中斷的 ISR 位址（白板上的例子是「編號 #4 → ISR」）。在本作業中：
+1. 中斷發生時，CPU 的 **program counter** 跳到 IRQ 例外向量，進入 `XScuGic_InterruptHandler`。
+2. 它向 GIC 讀出中斷編號，例如 61。
+3. 再到 IRQ table 查第 61 格，跳到 `XScuGic_Connect` 註冊的 ISR（`Intr_Handler`）。
+4. ISR 執行完畢後，program counter 回到主程式原本的位置繼續執行。
+
 ## 硬體架構（Block Design）
 
 ```
