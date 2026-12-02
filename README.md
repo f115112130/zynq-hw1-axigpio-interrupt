@@ -53,6 +53,17 @@
 | axi_timer_0（50 MHz） | 0x42800000 | IRQ_F2P[1] → GIC **62** |
 | PS UART1 | 0xE0001000 | — |
 
+### Vivado Block Design 截圖
+
+![HW1 Block Design](docs/block_design.png)
+
+- `processing_system7_0`：Zynq PS，`M_AXI_GP0` 經 `ps7_0_axi_periph`（AXI Interconnect）連到三個周邊
+- `axi_gpio_0` → `leds_8bits`（8 顆 LED）
+- `axi_gpio_1` → `btns_5bits`（5 顆按鈕），中斷輸出 `ip2intc_irpt` 接 `xlconcat_0/In0`
+- `axi_timer_0`：中斷輸出 `interrupt` 接 `xlconcat_0/In1`
+- `xlconcat_0`：把兩條中斷合成 2 bit，接 `IRQ_F2P[1:0]`
+- `proc_sys_reset_0`：產生 AXI 周邊的 reset
+
 腳位見 [`constraints/pin.xdc`](constraints/pin.xdc)。
 
 ## 軟體功能（[`src/main.c`](src/main.c)）
@@ -102,7 +113,7 @@ Timer 中斷每 5 秒提醒一次，連續執行超過 80 分鐘穩定。
 ```
 <!-- TODO：補上按鈕中斷的終端機截圖 -->
 
-建議再補進 `docs/`：Block Design 截圖、Address Editor 截圖、終端機輸出截圖。
+建議再補進 `docs/`：Address Editor 截圖、終端機輸出截圖。
 
 ## 遇到的問題與解決方法
 
